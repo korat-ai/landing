@@ -1,21 +1,638 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Korat — Personal AI Cloud</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #0a0a0a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-    .wrap { text-align: center; padding: 2rem; }
-    h1 { font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 700; letter-spacing: -0.03em; margin-bottom: 1rem; }
-    p { font-size: 1.25rem; color: #888; max-width: 480px; margin: 0 auto; }
-  </style>
+<html lang="en" class="dark lang-en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korat · personal AI that gets things done</title>
+<meta name="description" content="Korat helps your AI get things done for you. Connect your AI to the tools, people, services, and agents it needs — with your consent and under your control. Not a chat window. An agent that acts.">
+<link rel="icon" href="data:,">
+<style>/* =============================================================================
+   Korat Design System — colors_and_type.css
+   ─────────────────────────────────────────────────────────────────────────────
+   Single source of truth for tokens used by every preview card, slide, and
+   UI-kit surface in this project. Mirrors the tokens shipped in the Korat
+   product (frontend/src/style.css → catalog.css), with light/dark and a few
+   semantic typography helpers added on top.
+
+   References:
+   - docs/brand/design-system.md (Appendix A — token map)
+   - docs/brand/foundation.md  (manifesto v5, voice)
+   - docs/brand/catalog/catalog.css (executable reference)
+
+   Brand decisions locked (do NOT diverge):
+     • Default theme = dark   (manifesto §IX «жизнь становится тише»)
+     • One palette only       (no .colorful / .mono toggle — removed)
+     • Signature hue = warm amber, hue 70–75 on warm neutrals (hue 80)
+     • Display + UI = Geist Variable.   Mono = Geist Mono.   No serif.
+     • Voice: «ты» / direct, no «please», no emoji as decoration
+   ============================================================================= */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local("Geist"),
+       url("fonts/geist.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: local("Geist Mono"),
+       url("fonts/geist-mono.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Cyrillic subsets omitted in standalone build (English-only console) */
+
+/* ── LIGHT (override). Default page state is .dark ──────────────────────── */
+:root,
+.light {
+  color-scheme: light;
+
+  /* Surfaces — warm paper, hue 80 */
+  --background:        oklch(0.985 0.008 80);
+  --foreground:        oklch(0.16  0.014 80);
+  --card:              oklch(1     0.004 80);
+  --card-foreground:   oklch(0.16  0.014 80);
+  --popover:           oklch(1     0.004 80);
+  --popover-foreground:oklch(0.16  0.014 80);
+
+  /* Brand — signature amber */
+  --primary:           oklch(0.62  0.135 65);
+  --primary-foreground:oklch(0.985 0.008 80);
+
+  /* Secondary surfaces */
+  --secondary:           oklch(0.95 0.010 80);
+  --secondary-foreground:oklch(0.22 0.012 80);
+  --muted:               oklch(0.95 0.010 80);
+  --muted-foreground:    oklch(0.45 0.010 80);
+  --accent:              oklch(0.95 0.010 80);
+  --accent-foreground:   oklch(0.22 0.012 80);
+
+  /* Status */
+  --destructive:           oklch(0.55 0.220 25);
+  --destructive-foreground:oklch(0.985 0.008 80);
+
+  /* Chrome */
+  --border: oklch(0.16 0.012 80 / 12%);
+  --input:  oklch(0.16 0.012 80 / 16%);
+  --ring:   oklch(0.62 0.135 65);
+
+  /* Charts — amber → silver-grey + 1 cool anchor for diff data */
+  --chart-1: oklch(0.62 0.135 65);
+  --chart-2: oklch(0.55 0.080 60);
+  --chart-3: oklch(0.52 0.040 70);
+  --chart-4: oklch(0.45 0.025 80);
+  --chart-5: oklch(0.36 0.058 234);
+
+  /* Sidebar — same family as card chrome */
+  --sidebar:                    var(--card);
+  --sidebar-foreground:         var(--card-foreground);
+  --sidebar-primary:            var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent:             var(--accent);
+  --sidebar-accent-foreground:  var(--accent-foreground);
+  --sidebar-border:             var(--border);
+  --sidebar-ring:               var(--ring);
+
+  /* Geometry */
+  --radius:    0.625rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl:calc(var(--radius) * 1.8);
+  --radius-3xl:calc(var(--radius) * 2.2);
+  --radius-pill: 999px;
+
+  /* Shadows — matte, never glow */
+  --shadow-1: 0 1px 0 oklch(0.16 0.012 80 / 4%);
+  --shadow-2: 0 1px 2px  oklch(0.16 0.012 80 / 6%),  0 0 0 0.5px oklch(0.16 0.012 80 / 5%);
+  --shadow-3: 0 4px 12px oklch(0.16 0.012 80 / 8%),  0 0 0 0.5px oklch(0.16 0.012 80 / 6%);
+  --shadow-4: 0 18px 40px oklch(0.16 0.012 80 / 14%),0 0 0 0.5px oklch(0.16 0.012 80 / 8%);
+
+  /* Motion */
+  --ease-default: cubic-bezier(0.32, 0, 0.16, 1); /* @kind other */
+  --ease-spring:  cubic-bezier(0.6,  0, 0.2, 1.4); /* @kind other */
+  --ease-settle:  cubic-bezier(0.2,  0.8, 0.2, 1); /* @kind other */
+  --d-quick: 140ms; /* @kind other */
+  --d-base:  240ms; /* @kind other */
+  --d-slow:  420ms; /* @kind other */
+  --d-pour:  720ms; /* @kind other */
+
+  /* Spacing scale — 4px grid, 9 stops */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+  --sp-10: 40px;
+  --sp-12: 56px;
+  --sp-16: 80px;
+
+  /* Type — base + semantic */
+  --font-sans:  "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:  "Geist Mono", ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", monospace;
+  --font-display: var(--font-sans);
+
+  /* Bilingual line-heights & tracking — applied via :lang() helpers below */
+  --lh-body:   1.55;  /* @kind font */ /* EN default */
+  --lh-tight:  1.2;   /* @kind font */
+  --tracking-display: -0.025em;
+  --tracking-body:    -0.005em;
+  --tracking-mono:    0;
+}
+
+/* ── DARK (default for the brand) ───────────────────────────────────────── */
+.dark,
+:root.dark {
+  color-scheme: dark;
+
+  --background:        oklch(0.13 0.012 80);
+  --foreground:        oklch(0.96 0.006 80);
+  --card:              oklch(0.16 0.014 80);
+  --card-foreground:   oklch(0.96 0.006 80);
+  --popover:           oklch(0.16 0.014 80);
+  --popover-foreground:oklch(0.96 0.006 80);
+
+  --primary:           oklch(0.74 0.155 70);
+  --primary-foreground:oklch(0.13 0.012 80);
+
+  --secondary:           oklch(0.22 0.012 80);
+  --secondary-foreground:oklch(0.96 0.006 80);
+  --muted:               oklch(0.22 0.012 80);
+  --muted-foreground:    oklch(0.68 0.010 80);
+  --accent:              oklch(0.22 0.012 80);
+  --accent-foreground:   oklch(0.96 0.006 80);
+
+  --destructive:           oklch(0.68 0.190 25);
+  --destructive-foreground:oklch(0.13 0.012 80);
+
+  --border: oklch(1 0.005 80 / 10%);
+  --input:  oklch(1 0.005 80 / 14%);
+  --ring:   oklch(0.74 0.155 70);
+
+  --chart-1: oklch(0.74 0.155 70);
+  --chart-2: oklch(0.66 0.085 65);
+  --chart-3: oklch(0.58 0.045 75);
+  --chart-4: oklch(0.46 0.025 80);
+  --chart-5: oklch(0.36 0.058 234);
+
+  --shadow-1: 0 1px 0 oklch(0 0 0 / 30%);
+  --shadow-2: 0 1px 2px  oklch(0 0 0 / 35%), 0 0 0 0.5px oklch(1 0.005 80 / 6%);
+  --shadow-3: 0 6px 18px oklch(0 0 0 / 45%), 0 0 0 0.5px oklch(1 0.005 80 / 8%);
+  --shadow-4: 0 24px 60px oklch(0 0 0 / 60%), 0 0 0 0.5px oklch(1 0.005 80 / 10%);
+}
+
+/* ── Base typography & semantic helpers ─────────────────────────────────── */
+html { font-family: var(--font-sans);
+       font-feature-settings: "cv11","ss01","tnum";
+       -webkit-font-smoothing: antialiased;
+       text-rendering: optimizeLegibility; }
+
+body { background: var(--background); color: var(--foreground);
+       font-size: 15px; line-height: var(--lh-body);
+       letter-spacing: var(--tracking-body);
+       transition: background var(--d-base) var(--ease-default),
+                   color      var(--d-base) var(--ease-default); }
+
+:lang(ru) { letter-spacing: 0; line-height: 1.62; }
+
+::selection { background: oklch(from var(--primary) l c h / 30%); }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Display / heading scale.
+   Use class names so cards can opt-in without bleeding into UI-kit components. */
+.k-display-1 { font: 600 56px/1.04 var(--font-display); letter-spacing: var(--tracking-display); }
+.k-display-2 { font: 600 40px/1.06 var(--font-display); letter-spacing: var(--tracking-display); }
+.k-h1        { font: 600 32px/1.12 var(--font-display); letter-spacing: -0.02em; }
+.k-h2        { font: 600 24px/1.2  var(--font-display); letter-spacing: -0.015em; }
+.k-h3        { font: 600 19px/1.3  var(--font-display); letter-spacing: -0.01em; }
+.k-h4        { font: 600 16px/1.35 var(--font-display); letter-spacing: -0.005em; }
+.k-body      { font: 400 15px/1.55 var(--font-sans); }
+.k-body-sm   { font: 400 13px/1.5  var(--font-sans); }
+.k-caption   { font: 400 12px/1.4  var(--font-sans); color: var(--muted-foreground); }
+.k-eyebrow   { font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em;
+               text-transform: uppercase; color: var(--muted-foreground); }
+.k-mono      { font: 400 13px/1.5 var(--font-mono); letter-spacing: var(--tracking-mono); }
+.k-kbd       { font: 500 12px/1   var(--font-mono); padding: 2px 6px;
+               border: 1px solid var(--border); border-radius: var(--radius-sm);
+               background: var(--card); color: var(--foreground); }
+
+/* Tabular numerals for dashboards / receipts. */
+.k-tnum { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Reduced-motion respected globally. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style>
+  html, body { margin: 0; }
+  body { background: var(--background); color: var(--foreground); }
+  * { text-wrap: pretty; }
+
+  .stage { max-width: 1200px; margin: 0 auto; padding: 0 80px; }
+  @media (max-width: 900px) { .stage { padding: 0 24px; } }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  header.top {
+    position: sticky; top: 0; z-index: 30;
+    height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    backdrop-filter: blur(12px);
+    background: color-mix(in oklch, var(--background) 80%, transparent);
+    border-bottom: 1px solid transparent;
+  }
+  header.top.scrolled { border-bottom-color: var(--border); }
+  .mark-line { display: inline-flex; align-items: center; gap: 8px; }
+  .mark-glyph {
+    position: relative; font: 700 italic 24px/1 var(--font-display);
+    letter-spacing: -0.04em; color: var(--foreground);
+  }
+  .mark-glyph::after { content: ""; position: absolute; right: -7px; bottom: 3px;
+                       width: 6px; height: 6px; border-radius: 999px; background: var(--primary); }
+  .mark-word { font: 600 16px/1 var(--font-sans); letter-spacing: -0.02em; }
+  .mark-word .dot { color: var(--primary); }
+
+  .lang-toggle { display: inline-flex; gap: 4px; padding: 2px;
+                 border: 1px solid var(--border); border-radius: 999px; }
+  /* Locale toggle hidden for now — English only. Remove this rule to bring RU back. */
+  .lang-toggle { display: none; }
+  .lang-toggle button {
+    height: 22px; padding: 0 10px; border: none; background: transparent;
+    color: var(--muted-foreground); cursor: pointer;
+    font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em; border-radius: 999px;
+    transition: background var(--d-quick) var(--ease-default), color var(--d-quick) var(--ease-default);
+  }
+  .lang-toggle button.on { background: var(--primary); color: var(--primary-foreground); }
+  .lang-toggle button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .top-actions { display: inline-flex; align-items: center; gap: 16px; }
+  .login { font: 500 13px/1 var(--font-sans); letter-spacing: -0.005em; color: var(--muted-foreground);
+           text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+           transition: color var(--d-quick) var(--ease-default); }
+  .login::after { content: "\2192"; font: 400 13px/1 var(--font-mono); transition: transform var(--d-quick) var(--ease-default); }
+  .login:hover { color: var(--foreground); }
+  .login:hover::after { transform: translateX(2px); }
+  .login:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
+
+  /* ── Sections ───────────────────────────────────────────── */
+  section { padding: 116px 0 84px; border-top: 1px solid var(--border); }
+  section:first-of-type { border-top: none; padding-top: 72px; }
+  .kicker {
+    font: 500 11px/1 var(--font-mono); letter-spacing: 0.10em;
+    text-transform: uppercase; color: var(--muted-foreground);
+    margin-bottom: 30px; display: block;
+  }
+  .sec-h2 { font: 600 clamp(28px,3.4vw,40px)/1.12 var(--font-display);
+            letter-spacing: -0.02em; margin: 0 0 18px; }
+  .sec-lede { max-width: 60ch; color: var(--muted-foreground);
+              font: 400 clamp(15px,1.3vw,17px)/1.6 var(--font-sans); margin: 0 0 48px; }
+
+  /* ── Hero ───────────────────────────────────────────────── */
+  .hero { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; }
+  .hero .eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em;
+                   color: var(--primary); margin: 0 0 26px; display: inline-flex; align-items: center; gap: 9px; }
+  .hero .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--primary); }
+  .hero h1 {
+    font: 600 clamp(40px, 6.2vw, 84px)/1.03 var(--font-display);
+    letter-spacing: -0.03em; margin: 0 0 28px; max-width: 18ch;
+  }
+  .hero h1 .u { background-image: linear-gradient(var(--primary), var(--primary));
+                background-size: 100% 2px; background-position: 0 92%; background-repeat: no-repeat;
+                padding-bottom: 2px; }
+  .hero .lede {
+    max-width: 54ch; color: var(--muted-foreground);
+    font: 400 clamp(16px, 1.4vw, 19px)/1.55 var(--font-sans); margin: 0 0 40px;
+  }
+  .hero .lede b { color: var(--foreground); font-weight: 500; }
+  .cta-row { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 46px; padding: 0 22px; border-radius: var(--radius-md);
+    border: 1px solid transparent; cursor: pointer; text-decoration: none;
+    font: 500 14px/1 var(--font-sans); letter-spacing: -0.005em;
+    transition: filter var(--d-quick) var(--ease-default), transform var(--d-quick) var(--ease-default);
+  }
+  .btn--primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn--primary:hover { filter: brightness(0.96); transform: translateY(-1px); }
+  .btn--link { background: transparent; color: var(--foreground);
+               text-decoration: underline; text-underline-offset: 4px; padding: 0; height: auto; }
+  .btn--link:hover { color: var(--primary); }
+  .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+  /* ── Scenario ───────────────────────────────────────────── */
+  .scenario .body { max-width: 62ch; }
+  .scenario .setup { font: 600 clamp(22px,2.4vw,30px)/1.2 var(--font-display);
+                     letter-spacing: -0.02em; margin: 0 0 26px; color: var(--foreground); }
+  .scenario p.story { margin: 0 0 26px; font: 400 clamp(18px,1.7vw,21px)/1.6 var(--font-sans); color: var(--foreground); }
+  .scenario .punch { font: 600 clamp(20px,2vw,24px)/1.3 var(--font-display); letter-spacing: -0.015em; margin: 0; }
+  .scenario .punch .accent { color: var(--primary); }
+  .scenario .aim { margin: 30px 0 0; font: 500 12px/1.5 var(--font-mono); letter-spacing: 0.05em;
+                   color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 9px; }
+  .scenario .aim::before { content: ""; width: 6px; height: 6px; border-radius: 999px;
+                           background: var(--border); flex-shrink: 0; }
+
+  /* ── This already works — proof band ────────────────────── */
+  .proof .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 980px) { .proof .cards { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--border); border-radius: var(--radius-xl);
+          background: var(--card); padding: 26px 24px 22px; display: flex; flex-direction: column; }
+  .tag { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em;
+         display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+  .tag.mvp { color: var(--primary); }
+  .tag.mvp::before { background: var(--primary); box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 16%, transparent); }
+  .tag.poc { color: var(--muted-foreground); }
+  .tag.poc::before { background: color-mix(in oklch, var(--primary) 62%, var(--muted-foreground)); }
+  .card h3 { margin: 0 0 12px; font: 600 19px/1.25 var(--font-display); letter-spacing: -0.015em; }
+  .card p { margin: 0; color: var(--muted-foreground); font: 400 14.5px/1.6 var(--font-sans); flex: 1; }
+  .card .seam { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
+                font: 500 12px/1 var(--font-mono); color: color-mix(in oklch, var(--muted-foreground) 88%, transparent); }
+  .proof .close { margin: 36px 0 0; max-width: 60ch; color: var(--foreground);
+                  font: 400 clamp(15px,1.3vw,17px)/1.6 var(--font-sans); }
+  .proof .close b { color: var(--primary); font-weight: 500; }
+
+  /* ── How it works — 3 columns ───────────────────────────── */
+  .how .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 52px; }
+  @media (max-width: 900px) { .how .cols { grid-template-columns: 1fr; gap: 40px; } }
+  .how .num { font: 500 11px/1 var(--font-mono); color: var(--muted-foreground);
+              letter-spacing: 0.10em; margin-bottom: 14px; display: block; }
+  .how h3 { margin: 0 0 14px; font: 600 22px/1.2 var(--font-display); letter-spacing: -0.015em; }
+  .how p { margin: 0; max-width: 34ch; color: var(--muted-foreground); font: 400 14.5px/1.6 var(--font-sans); }
+
+  /* ── Beliefs ────────────────────────────────────────────── */
+  .beliefs ul { list-style: none; margin: 0; padding: 0; max-width: 60ch; }
+  .beliefs li { margin: 0 0 26px; padding-left: 28px; position: relative;
+                font: 400 clamp(17px,1.6vw,20px)/1.5 var(--font-sans); color: var(--muted-foreground); }
+  .beliefs li::before { content: "—"; position: absolute; left: 0; color: var(--primary); }
+  .beliefs li b { color: var(--foreground); font-weight: 600; }
+
+  /* ── Where it goes — roadmap ────────────────────────────── */
+  .roadmap .items { display: flex; flex-direction: column; max-width: 920px;
+                    border-top: 1px solid var(--border); }
+  .roadmap .row { display: grid; grid-template-columns: 130px 1fr; gap: 28px; align-items: baseline;
+                  padding: 22px 0; border-bottom: 1px solid var(--border); }
+  @media (max-width: 720px) { .roadmap .row { grid-template-columns: 1fr; gap: 8px; } }
+  .roadmap .when { font: 500 11px/1 var(--font-mono); letter-spacing: 0.06em;
+                   color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 8px; }
+  .roadmap .when::before { content: ""; width: 6px; height: 6px; border-radius: 999px;
+                           background: var(--border); flex-shrink: 0; }
+  .roadmap .what { font: 400 clamp(16px,1.5vw,19px)/1.4 var(--font-sans); color: var(--foreground); }
+
+  /* ── CTA / Waitlist ─────────────────────────────────────── */
+  .cta .sec-h2 { margin-bottom: 16px; }
+  .cta .lede { max-width: 52ch; color: var(--muted-foreground);
+               font: 400 16px/1.6 var(--font-sans); margin: 0 0 32px; }
+  .cta form { display: flex; gap: 12px; max-width: 540px; flex-wrap: wrap; }
+  .cta input {
+    flex: 1; min-width: 240px; height: 46px; padding: 0 16px;
+    background: var(--card); color: var(--foreground);
+    border: 1px solid var(--input); border-radius: var(--radius-md);
+    font: 400 14px/1 var(--font-sans); outline: none;
+    transition: border var(--d-quick) var(--ease-default), box-shadow var(--d-quick) var(--ease-default);
+  }
+  .cta input:focus { border-color: var(--ring);
+                     box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent); }
+  .cta .receipt { margin-top: 16px; font: 400 12px/1.5 var(--font-mono); color: var(--muted-foreground); }
+  .cta .receipt.ok { color: var(--primary); }
+  .cta .alt { margin-top: 22px; font: 400 13px/1.5 var(--font-sans); color: var(--muted-foreground); }
+  .cta .alt a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; font-family: var(--font-mono); font-size: 12.5px; }
+  .cta .alt a:hover { color: var(--primary); }
+
+  /* ── Footer ─────────────────────────────────────────────── */
+  footer.foot { padding: 30px 0 56px; border-top: 1px solid var(--border);
+                display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+                font: 400 12px/1 var(--font-mono); color: var(--muted-foreground); }
+  footer.foot a { color: var(--muted-foreground); text-decoration: none; }
+  footer.foot a:hover { color: var(--foreground); }
+  footer.foot .links { display: flex; gap: 22px; flex-wrap: wrap; }
+
+  /* ── Locale + reveal ────────────────────────────────────── */
+  html.lang-en .ru { display: none; } html.lang-ru .en { display: none; }
+  .reveal { opacity: 0; transition: opacity 620ms var(--ease-default); }
+  .reveal.in { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transition: none; } }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Korat</h1>
-    <p>Personal AI cloud. Coming soon.</p>
+
+
+
+<header class="top" id="top">
+  <a class="mark-line" href="#top" aria-label="Korat home" style="text-decoration:none">
+    <span class="mark-glyph">K</span>
+  </a>
+  <div class="top-actions">
+    <a class="login" href="https://my.korat.ai"><span class="en">Log in</span><span class="ru">Войти</span></a>
+    <div class="lang-toggle" role="tablist" aria-label="Locale">
+      <button id="lang-en" class="on" type="button">EN</button>
+      <button id="lang-ru" type="button">RU</button>
+    </div>
   </div>
-</body>
-</html>
+</header>
+
+<main class="stage">
+
+  <!-- 1 · HERO -->
+  <section class="hero">
+    <span class="eyebrow"><span class="en">personal AI that gets things done</span><span class="ru">персональный AI, который делает дела</span></span>
+    <h1>
+      <span class="en">Korat helps your <span class="u">AI</span> get things done for you.</span>
+      <span class="ru">Korat помогает твоему <span class="u">AI</span> делать дела за тебя.</span>
+    </h1>
+    <p class="lede">
+      <span class="en">Connect your AI to the tools, people, services, and agents it needs — with your consent and under your control. <b>Not a chat window. An agent that acts.</b></span>
+      <span class="ru">Подключи свой AI к инструментам, людям, сервисам и агентам, которые ему нужны — с твоего согласия и под твоим контролем. <b>Не окно чата. Агент, который действует.</b></span>
+    </p>
+    <div class="cta-row">
+      <a class="btn btn--primary" href="#waitlist"><span class="en">Get early access</span><span class="ru">Записаться в ранний доступ</span></a>
+      <a class="btn btn--link" href="#proof"><span class="en">See what it already does ↓</span><span class="ru">Что он уже умеет ↓</span></a>
+    </div>
+  </section>
+
+  <!-- 2 · SCENARIO -->
+  <section class="scenario reveal">
+    <span class="kicker">02 · <span class="en">where we're headed</span><span class="ru">к чему мы стремимся</span></span>
+    <div class="body">
+      <p class="story">
+        <span class="en">You're going to miss your flight. Your agent doesn't wait to be asked. It sees you won't make it, finds the next flight, books it — then messages your partner's agent, which quietly moves the dinner reservation through the restaurant's agent. You reach the new gate. The new time is already in your calendar. Nobody called. Nobody opened an app.</span>
+        <span class="ru">Ты опаздываешь на самолёт. Твой агент не ждёт, пока ты попросишь. Он видит, что ты не успеваешь, находит следующий рейс, бронирует — потом пишет агенту твоего партнёра, и тот тихо переносит бронь в ресторане через агента ресторана. Ты приходишь к новому гейту. Новое время — уже в календаре. Никто не звонил. Никто не открывал приложение.</span>
+      </p>
+      <p class="punch">
+        <span class="en">And <span class="accent">the coordination just disappeared.</span></span>
+        <span class="ru">И <span class="accent">координация просто исчезла.</span></span>
+      </p>
+      <p class="aim">
+        <span class="en">this is the goal — the parts that already work are right below ↓</span>
+        <span class="ru">это цель — то, что уже работает, прямо ниже ↓</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- 3 · THIS ALREADY WORKS -->
+  <section class="proof reveal" id="proof">
+    <span class="kicker">03 · <span class="en">this already works</span><span class="ru">это уже работает</span></span>
+    <h2 class="sec-h2"><span class="en">Not a someday. A today.</span><span class="ru">Не когда-нибудь. Уже.</span></h2>
+    <p class="sec-lede">
+      <span class="en">The same agent, the same consent, the same control — pointed at very different things. None of this is a mockup. The only difference is how finished each one is.</span>
+      <span class="ru">Тот же агент, то же согласие, тот же контроль — направленные на очень разные вещи. Ничего из этого не макет. Отличается только степень готовности.</span>
+    </p>
+
+    <div class="cards">
+      <article class="card">
+        <span class="tag mvp">MVP</span>
+        <h3><span class="en">Your tools, reachable from anywhere</span><span class="ru">Твои инструменты — доступны откуда угодно</span></h3>
+        <p>
+          <span class="en">Your most useful tools run on your machine. Korat lets your agent reach them from any other device — no VPN, no open ports, nothing exposed to the public internet.</span>
+          <span class="ru">Самые полезные инструменты крутятся на твоей машине. Korat даёт агенту дотянуться до них с любого другого устройства — без VPN, без открытых портов, ничего не торчит наружу.</span>
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="tag poc"><span class="en">proof of concept</span><span class="ru">proof of concept</span></span>
+        <h3><span class="en">It can act on a real device</span><span class="ru">Он умеет действовать на реальном устройстве</span></h3>
+        <p>
+          <span class="en">A phone joins your space. Your agent sees the screen, taps, and acts on it — it installed an app and ran it on real hardware, through access you grant and can revoke.</span>
+          <span class="ru">Телефон входит в твоё пространство. Агент видит экран, тапает и действует — он сам установил приложение и запустил его на живом устройстве, через доступ, который ты выдаёшь и можешь отозвать.</span>
+        </p>
+        <span class="seam">screen · tap · intent</span>
+      </article>
+
+      <article class="card">
+        <span class="tag poc"><span class="en">proof of concept</span><span class="ru">proof of concept</span></span>
+        <h3><span class="en">It runs on the AI you already pay for</span><span class="ru">Он работает на AI, за который ты уже платишь</span></h3>
+        <p>
+          <span class="en">Turn an agent you already run into your own endpoint — your subscription, your models, your space, no markup in between.</span>
+          <span class="ru">Преврати агента, которого ты уже запускаешь, в свой собственный эндпоинт — твоя подписка, твои модели, твоё пространство, без наценки посередине.</span>
+        </p>
+        <span class="seam">/inference/{space}/{agent}/v1</span>
+      </article>
+    </div>
+
+    <p class="close">
+      <span class="en">One layer underneath all three. New capabilities land on the same trust model — <b>so the list only grows.</b></span>
+      <span class="ru">Под всеми тремя — один слой. Новые capability ложатся на ту же модель доверия — <b>поэтому список только растёт.</b></span>
+    </p>
+  </section>
+
+  <!-- 4 · HOW IT WORKS -->
+  <section class="how reveal" id="how">
+    <span class="kicker">04 · <span class="en">how it works</span><span class="ru">как это работает</span></span>
+    <h2 class="sec-h2"><span class="en">Your agent. The network. Your space.</span><span class="ru">Твой агент. Сеть. Твоё пространство.</span></h2>
+    <div class="cols">
+      <div>
+        <span class="num">01</span>
+        <h3><span class="en">Your agent</span><span class="ru">Твой агент</span></h3>
+        <p>
+          <span class="en">Persistent memory. Knows your tools, people, habits, priorities. Lives in your space — not ours. Bring the agent you already use.</span>
+          <span class="ru">Постоянная память. Знает твои инструменты, людей, привычки, приоритеты. Живёт в твоём пространстве — не в нашем. Приноси агента, которым уже пользуешься.</span>
+        </p>
+      </div>
+      <div>
+        <span class="num">02</span>
+        <h3><span class="en">The network</span><span class="ru">Сеть</span></h3>
+        <p>
+          <span class="en">Your agent talks to the agents of people you trust — partner, doctor, a service — over open protocols, with their consent, by your rules.</span>
+          <span class="ru">Твой агент говорит с агентами тех, кому ты доверяешь — партнёра, врача, сервиса — по открытым протоколам, с их согласия, по твоим правилам.</span>
+        </p>
+      </div>
+      <div>
+        <span class="num">03</span>
+        <h3><span class="en">Your space</span><span class="ru">Твоё пространство</span></h3>
+        <p>
+          <span class="en">Your data stays yours. You pick the models. Every capability connects through a grant you can see and revoke. Nothing acts by default.</span>
+          <span class="ru">Твои данные — у тебя. Ты выбираешь модели. Каждая capability подключается через grant, который ты видишь и можешь отозвать. Ничего не действует по умолчанию.</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · BELIEFS -->
+  <section class="beliefs reveal">
+    <span class="kicker">05 · <span class="en">what we believe</span><span class="ru">во что мы верим</span></span>
+    <ul>
+      <li><span class="en"><b>Freedom from routine is a basic right.</b> Not a premium feature. A right.</span>
+          <span class="ru"><b>Свобода от рутины — базовое право.</b> Не премиум-фича. Право.</span></li>
+      <li><span class="en"><b>Everyone deserves their own AI.</b> Not rented from a corporation. Yours.</span>
+          <span class="ru"><b>У каждого должен быть свой AI.</b> Не арендованный у корпорации. Свой.</span></li>
+      <li><span class="en"><b>People's AI should talk to people's AI.</b> Directly, by trust, no middleman.</span>
+          <span class="ru"><b>AI людей должен говорить с AI людей.</b> Напрямую, по доверию, без посредников.</span></li>
+      <li><span class="en"><b>Trust is between people, not corporations.</b> Technology should mirror that, not break it.</span>
+          <span class="ru"><b>Доверие — между людьми, а не корпорациями.</b> Технология должна повторять это, а не ломать.</span></li>
+    </ul>
+  </section>
+
+  <!-- 6 · WHERE IT GOES -->
+  <section class="roadmap reveal">
+    <span class="kicker">06 · <span class="en">where it goes</span><span class="ru">куда идёт</span></span>
+    <h2 class="sec-h2"><span class="en">The same layer, more reach.</span><span class="ru">Тот же слой, больше охвата.</span></h2>
+    <p class="sec-lede">
+      <span class="en">Directional, not dated. Each step removes a burden, not adds a feature.</span>
+      <span class="ru">Направление, без дат. Каждый шаг убирает рутину, а не добавляет фичу.</span>
+    </p>
+    <div class="items">
+      <div class="row">
+        <span class="when">next</span>
+        <span class="what"><span class="en">Talk to your agent where you already are — channels, Telegram first.</span><span class="ru">Говори со своим агентом там, где ты уже есть — каналы, Telegram первым.</span></span>
+      </div>
+      <div class="row">
+        <span class="when">next</span>
+        <span class="what"><span class="en">Your endpoints, wired into your surfaces — bind what you build to a channel or interface you already use.</span><span class="ru">Твои эндпоинты, вшитые в твои поверхности — привяжи то, что ты строишь, к каналу или интерфейсу, которым уже пользуешься.</span></span>
+      </div>
+      <div class="row">
+        <span class="when">later</span>
+        <span class="what"><span class="en">Publish a capability beyond your own devices — public MCP, same grant model.</span><span class="ru">Публикуй capability за пределами своих устройств — публичный MCP, та же модель grant.</span></span>
+      </div>
+      <div class="row">
+        <span class="when">later</span>
+        <span class="what"><span class="en">Your agent works with another person's agent — by consent on both sides, every link visible and revocable.</span><span class="ru">Твой агент работает с агентом другого человека — по согласию с обеих сторон, каждая связь видима и отзываема.</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · CTA / WAITLIST -->
+  <section class="cta reveal" id="waitlist">
+    <span class="kicker">07 · <span class="en">early access</span><span class="ru">ранний доступ</span></span>
+    <h2 class="sec-h2"><span class="en">Get early access.</span><span class="ru">Записаться в ранний доступ.</span></h2>
+    <p class="lede">
+      <span class="en">We let in small batches — no marketing email, only the access you signed up for.</span>
+      <span class="ru">Пускаем небольшими партиями — никакого маркетингового спама, только доступ, на который ты записался.</span>
+    </p>
+    <form id="wf">
+      <input type="email" id="wf-email" placeholder="you@host.com" required="">
+      <button type="submit" class="btn btn--primary"><span class="en">Join the list</span><span class="ru">Записаться</span></button>
+    </form>
+    <div id="wf-receipt" class="receipt">
+      <span class="en">we'll email once · no follow-up</span>
+      <span class="ru">напишем один раз · без рассылок</span>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <a class="mark-line" href="#top" aria-label="Korat home">
+      <span class="mark-word">korat<span class="dot">.</span>ai</span>
+    </a>
+    <span>© 2026 Korat</span>
+    <div class="links">
+      <a href="https://my.korat.ai"><span class="en">Console</span><span class="ru">Консоль</span></a>
+      <a href="https://t.me/korat_ai"><span class="en">Telegram</span><span class="ru">Telegram</span></a>
+    </div>
+  </footer>
+</main>
+
+<script defer="" src="landing.js"></script>
+
+
+
+</body></html>
